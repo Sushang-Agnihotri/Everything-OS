@@ -3,4 +3,6 @@
 
 **Manual, live:** web search, page reading, company finder, browser click/extract/screenshot through the filtering proxy; in the UI: organise with approval, automation save, daily schedule, sign-in, dark theme; fresh clone install (76 s), start, stop.
 
-**Not tested:** real AI model, real email account, real plugin services, Docker build, update.bat, uninstall.bat, a clean Windows machine, every individual button.
+**Automated on GitHub:** tests, clean-Windows install/start/stop, Docker build.
+
+**Not tested:** real AI model, real email account, real plugin services, update.bat, uninstall.bat, every individual button.

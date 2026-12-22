@@ -18,9 +18,25 @@ def _folder(text):
     return ""
 
 
+def _files(text):
+    """Quoted or bare Windows paths that end in a file extension."""
+    return [a or b for a, b in re.findall(r"""["']([A-Za-z]:\\[^"']+\.\w{2,5})["']|([A-Za-z]:\\\S+\.\w{2,5})""", text)]
+
+
 def rules(text):
     t = text.lower()
     folder, url = _folder(text), re.search(r"https?://\S+", text)
+    paths = _files(text)
+    if len(paths) == 2 and re.search(r"\bcompare\b", t):
+        return [{"tool": "documents.compare", "args": {"first": paths[0], "second": paths[1]}}]
+    if len(paths) == 1 and paths[0].lower().endswith((".xlsx", ".csv")) and re.search(r"\b(clean|de-?duplicate|duplicates)\b", t):
+        return [{"tool": "data.clean", "args": {"file": paths[0]}}]
+    if folder and "invoice" in t:
+        return [{"tool": "documents.invoices", "args": {"paths": [folder]}}]
+    if folder and "duplicate" in t and re.search(r"\b(move|set aside|remove)\b", t):
+        return [{"tool": "files.set_aside_duplicates", "args": {"folder": folder}}]
+    if folder and re.match(r"\s*(list|show)\b", t):
+        return [{"tool": "files.list", "args": {"folder": folder}}]
     if folder and re.search(r"\b(organi[sz]e|sort|tidy|clean up)\b", t):
         by = "type_year" if "year" in t and "type" in t else "year" if "year" in t else "type"
         return [{"tool": "files.organize", "args": {"folder": folder, "by": by}}]
@@ -111,7 +127,8 @@ def make_plan(text, files=()):
         raise ValueError(f"The AI model could not make a usable plan: {problem}")
     steps = [{"tool": "documents.read", "args": {"paths": files}}] if files else rules(text)
     if not steps:
-        raise ValueError("Without an AI model I only understand simple commands (organise/back up/search a folder, find "
-                         "duplicates, find companies, research, watch a page). Set up a model under Settings > AI "
+        raise ValueError("Without an AI model I only understand simple commands (organise, list, back up or search a "
+                         "folder, find or set aside duplicates, extract invoices, clean a spreadsheet, compare two files, "
+                         "find companies, research, watch a page). Set up a model under Settings > AI "
                          "providers for anything else.")
     return {"title": text, "steps": steps, "planner": "built-in rules"}

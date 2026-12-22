@@ -15,7 +15,7 @@ A free, local-first automation app for your own computer. Type an instruction, r
 ## What it does (0.1)
 | Area | Works today |
 |---|---|
-| Assistant | Plain-language instructions turned into multi-step plans (AI model), or a small set of common commands without one |
+| Assistant | Plain-language instructions turned into multi-step plans (AI model), or common commands without one (organise, search, back up, duplicates, invoices, clean a spreadsheet, compare two files, find companies, research, watch a page) |
 | Files | Organise, bulk rename, find and set aside duplicates, search names and contents, back up, undo |
 | Documents | PDF, Word, Excel, PowerPoint, text, images and scanned PDFs (OCR with Tesseract); compare two files; ask questions; invoice fields; PDF/Word reports |
 | Data | Preview, clean, de-duplicate, merge, pick columns, pivot-style summary with chart |

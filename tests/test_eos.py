@@ -364,3 +364,15 @@ def test_trusted_schedule_cannot_send_earlier_results_to_the_web():
 
 def test_identity_proof_is_tied_to_the_port():
     assert api.proof("n", 8777) != api.proof("n", 8778)
+
+
+@pytest.mark.parametrize("command,tool", [
+    (r'compare "C:\a\one.docx" and "C:\a\two.docx"', "documents.compare"),
+    (r"clean C:\a\list.xlsx", "data.clean"),
+    (r"extract invoices from my Downloads folder", "documents.invoices"),
+    (r"move duplicate files aside in my Documents folder", "files.set_aside_duplicates"),
+    (r"find duplicate files in my Documents folder", "files.duplicates"),
+    (r"list my Desktop folder", "files.list"),
+])
+def test_more_commands_without_ai(command, tool):
+    assert planner.rules(command)[0]["tool"] == tool
