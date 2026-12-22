@@ -1,4 +1,5 @@
 """Turns an instruction into a plan. Uses the AI model; a small set of common commands also works without one."""
+import difflib
 import re
 from pathlib import Path
 
@@ -64,7 +65,31 @@ def rules(text):
     return None
 
 
-def _tidy(steps, files):
+# optional settings a model likes to invent; they are kept only if the person actually wrote them
+ONLY_IF_WRITTEN = ("destination", "attachment", "output", "sheet")
+
+
+def _written_paths(text):
+    found = re.findall(r"""["']((?:[A-Za-z]:\\|/)[^"']+)["']|((?:[A-Za-z]:\\|(?<![\w:/])/)[^\s"',]+)""", text)
+    return [(a or b).rstrip(".?!:;") for a, b in found]
+
+
+def _repair_path(value, written):
+    """Small models sometimes drop letters when copying a path: restore what was typed."""
+    if isinstance(value, list):
+        return [_repair_path(v, written) for v in value]
+    if not isinstance(value, str) or value in written or Path(value).exists():
+        return value
+    close = difflib.get_close_matches(value, written, n=1, cutoff=0.9)
+    return close[0] if close else value
+
+
+def engine_refs(value):
+    from .engine import references
+    return any(references(value))
+
+
+def _tidy(steps, files, text=""):
     """Forgive the common slips of small models without guessing at intent."""
     specs = {t["name"]: {p["name"]: p for p in t["params"]} for t in catalog()}
     out = []
@@ -73,6 +98,15 @@ def _tidy(steps, files):
             continue
         spec = specs.get(s.get("tool"), {})
         args = {k: v for k, v in (s.get("args") or {}).items() if k in spec and v not in (None, "")}
+        written = _written_paths(text)
+        for name in list(args):
+            value = str(args[name])
+            if name in ONLY_IF_WRITTEN and not spec[name]["required"] and value.lower() not in text.lower():
+                del args[name]
+            elif "{{" in value and not engine_refs(value):
+                del args[name]  # a made-up placeholder would be used literally
+            elif spec[name]["type"] in ("path", "list") and name in ("folder", "paths", "files", "file", "first", "second"):
+                args[name] = _repair_path(args[name], written)
         for name, p in spec.items():
             if name in ("paths", "files") and name not in args and files:
                 args[name] = files
@@ -90,7 +124,7 @@ def ai_plan(text, files):
                      for p in t["params"]) or "none") for t in catalog())
     system = (
         "You plan tasks for a desktop automation app. Use only these tools (* = required):\n" + tools +
-        "\n\nRules: use as few steps as possible. Use only the listed argument names. A later step can use an earlier "
+        "\n\nRules: use as few steps as possible. Use only the listed argument names, copy paths exactly, and leave out optional arguments the person did not ask for. A later step can use an earlier "
         "result with {{stepN.field}} (fields: rows, text, file, results, messages). "
         'Return {"title": str, "steps": [{"tool": str, "args": {}}]}. '
         'If the tools cannot do it, return {"steps": [], "reason": str}.\n'
@@ -114,7 +148,7 @@ def make_plan(text, files=()):
         for _ in range(2):  # one chance to repair an invalid plan
             plan = ai_plan(request, files)
             plan = plan if isinstance(plan, dict) else {"steps": plan}
-            steps = _tidy(plan.get("steps"), files)
+            steps = _tidy(plan.get("steps"), files, text)
             if not steps:
                 problem = plan.get("reason") or "The AI could not turn that into a plan"
             else:

@@ -64,7 +64,7 @@ def main():
         return
     from .api import token
     token()  # create this install's key at start, before anything asks for it
-    browser = not os.environ.get("EOS_NO_BROWSER")
+    browser = not os.environ.get("EOS_NO_BROWSER") and "--background" not in sys.argv
     if running():
         print(f"Already running at {URL}")
         if browser:

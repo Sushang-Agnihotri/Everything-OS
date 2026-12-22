@@ -15,12 +15,12 @@ data = Path(tempfile.mkdtemp())
 env = dict(os.environ, EOS_DATA=str(data), EOS_PORT=PORT, EOS_NO_BROWSER="1")
 server = subprocess.Popen([sys.executable, "-m", "eos"], cwd=ROOT / "backend", env=env)
 try:
-    for _ in range(100):
-        if (data / "session.token").exists():
-            break
+    for _ in range(200):
+        assert server.poll() is None, "our server did not start"
+        with socket.socket() as probe:
+            if probe.connect_ex(("127.0.0.1", int(PORT))) == 0:
+                break
         time.sleep(0.3)
-    time.sleep(2)
-    assert server.poll() is None, "our server did not start"
     from playwright.sync_api import expect, sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge" if os.name == "nt" else None)

@@ -311,7 +311,7 @@ def test_compare_documents():
     a.write_text("price 10\nsame line\n", encoding="utf-8")
     b.write_text("price 12\nsame line\n", encoding="utf-8")
     out = documents.compare(str(a), str(b))
-    assert (out["lines_added"], out["lines_removed"]) == (1, 1) and "+ price 12" in out["text"]
+    assert (out["lines_added"], out["lines_removed"]) == (1, 1) and out["changes"] == [{"before": "price 10", "after": "price 12"}]
 
 
 def test_scanned_pdf_falls_back_to_ocr(monkeypatch):
@@ -385,3 +385,20 @@ def test_notify_and_templates_are_valid():
     import re
     for name in re.findall(r"step\('([\w.]+)'", source):
         assert name in tools.REGISTRY, name
+
+
+def test_invented_and_misspelled_arguments_are_repaired():
+    folder = make("quarterly_minutes_folder")
+    typo = str(folder).replace("minutes", "minues")
+    steps = planner._tidy([{"tool": "files.backup", "args": {"folder": typo, "destination": "/x/{{date.year}}.zip"}},
+                           {"tool": "documents.report", "args": {"title": "{{today}}", "content": "{{step1.file}}"}}],
+                          [], f"back up {folder}")
+    assert steps[0]["args"] == {"folder": str(folder)}
+    assert steps[1]["args"] == {"content": "{{step1.file}}"}
+
+
+def test_start_with_windows_writes_and_removes_one_script(monkeypatch):
+    from eos import autostart
+    monkeypatch.setattr(autostart, "_script", lambda: TMP / "Startup" / "EverythingOS.cmd")
+    assert autostart.set_enabled(True)["enabled"] and "--background" in (TMP / "Startup" / "EverythingOS.cmd").read_text()
+    assert not autostart.set_enabled(False)["enabled"]

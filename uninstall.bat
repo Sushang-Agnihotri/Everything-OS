@@ -2,6 +2,7 @@
 cd /d "%~dp0"
 if exist .venv\Scripts\python.exe call "%~dp0stop.bat"
 cd /d "%~dp0"
+del /q "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\EverythingOS.cmd" 2>nul
 if exist .venv rmdir /s /q .venv
 if exist frontend\node_modules rmdir /s /q frontend\node_modules
 echo Program packages removed.

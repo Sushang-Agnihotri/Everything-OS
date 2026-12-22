@@ -35,7 +35,7 @@ Not there yet: see [ROADMAP.md](ROADMAP.md).
 `stop.bat` stops it, `update.bat` updates it, `uninstall.bat` removes it (and asks before touching your data).
 
 ### Choosing an AI model (optional)
-In the app: **Settings > AI providers**. For a free local model, install [Ollama](https://ollama.com), pull a model, and enter its name. Cloud providers bill you according to their own terms.
+In the app: **Settings > AI providers**. Planning is tested with Ollama's `qwen2.5:3b` (about 2 GB, runs without a graphics card). For a free local model, install [Ollama](https://ollama.com), pull a model, and enter its name. Cloud providers bill you according to their own terms.
 
 ### Docker
 `docker compose up -d`, then `docker compose exec everything-os python -m eos login-link` for the sign-in link. Browser automation is not available in the container. GitHub builds the image on every change.

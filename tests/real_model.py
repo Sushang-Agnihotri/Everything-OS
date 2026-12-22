@@ -34,10 +34,12 @@ for text, expected in CASES:
     start = time.time()
     try:
         plan = planner.ai_plan(text, [])
-        steps = planner._tidy(plan.get("steps"), [])
+        steps = planner._tidy(plan.get("steps"), [], text)
         engine.validate(steps)
         got = [s["tool"] for s in steps]
         ok = bool(got) and got[0].startswith(expected)
+        if ok and str(work) in text:  # the folder must be copied exactly
+            ok = str(work) in str(steps[0]["args"])
         detail = f"{got} {steps[0]['args'] if steps else plan.get('reason')}"
     except Exception as e:
         ok, detail = False, f"{type(e).__name__}: {e}"

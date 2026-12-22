@@ -15,7 +15,7 @@ from pathlib import Path
 from fastapi import Body, FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
-from . import core, engine, planner, plugins, providers, scheduler, tools
+from . import autostart, core, engine, planner, plugins, providers, scheduler, tools
 from .tools.documents import tesseract
 
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -171,7 +171,7 @@ def download(path: str):
 def settings():
     return {"providers": providers.describe(), "roots": core.get("roots") or core.default_roots(),
             "usage": core.get("usage", {}), "email": core.get("email", {}), "has_email_password": core.has_secret("email"),
-            "saved": core.get("saved_prompts", []), "data_dir": str(core.DATA)}
+            "saved": core.get("saved_prompts", []), "data_dir": str(core.DATA), "autostart": autostart.status()}
 
 
 @app.put("/api/settings/provider/{pid}")
@@ -212,6 +212,11 @@ def provider_models(pid: str):
         return providers.models(pid)
     except Exception as e:
         raise ValueError(f"Could not list models: {str(e)[:200]}")
+
+
+@app.put("/api/settings/autostart")
+def set_autostart(body: dict = Body(...)):
+    return autostart.set_enabled(body.get("enabled") is True)
 
 
 @app.put("/api/settings/roots")

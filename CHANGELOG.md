@@ -1,4 +1,6 @@
 # Changelog
+## 0.3.0
+Tested with a real local model; repairs invented or misspelled arguments from small models. Start with Windows. Side-by-side document comparison.
 ## 0.2.0
 Ready-made automations, "Notify me" action, desktop notifications, first-run guide, more commands without AI, automated screen test, clearer updates for zip installs.
 ## 0.1.0

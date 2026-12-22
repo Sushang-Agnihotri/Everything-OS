@@ -145,7 +145,7 @@ def set_aside(folder):
     return do_moves(plan_quarantine(folder)["moves"], "duplicates")
 
 
-@tool("files.search", "Search files", "Find files by name words and, for text/PDF/Office files, by content.", "read",
+@tool("files.search", "Search files", "Find a word or phrase inside the files of a folder, or files by name.", "read",
       (P("folder", "path", required=True), P("query", required=True), P("content", "bool", "Search inside files", default=True)))
 def search(folder, query, content):
     from .documents import extract_text

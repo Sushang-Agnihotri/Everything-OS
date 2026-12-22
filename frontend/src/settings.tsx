@@ -44,6 +44,10 @@ export function Settings() {
       <h2>AI providers</h2>
       <p className="muted">Local models are free and private. To use one, install Ollama from ollama.com, run "ollama pull" for a model, then enter its name below. Keys are stored encrypted on this computer.</p>
       {kept.providers.map((p: any) => <Provider key={p.id} p={p} reload={reload} />)}
+      {kept.autostart.supported && <>
+        <h2>Start with Windows</h2>
+        <label className="check"><input type="checkbox" checked={kept.autostart.enabled} disabled={act.busy} onChange={e => act.run(async () => { await api('/settings/autostart', 'PUT', { enabled: e.target.checked }); reload() })} />Run in the background when I sign in, so schedules keep working</label>
+      </>}
       <h2>Allowed folders</h2>
       <form onSubmit={e => { e.preventDefault(); act.run(async () => { await api('/settings/roots', 'PUT', { roots: (roots ?? kept.roots.join('\n')).split('\n').map((s: string) => s.trim()).filter(Boolean) }); setRoots(undefined); reload() }) }}>
         <label><span>Everything OS can only read and change files inside these folders (one per line)</span><textarea rows={4} value={roots ?? kept.roots.join('\n')} onChange={e => setRoots(e.target.value)} /></label>

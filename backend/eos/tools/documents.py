@@ -120,7 +120,7 @@ def _docs(paths):
     return out[:200]
 
 
-@tool("documents.read", "Extract text", "Read the text of PDF, Word, Excel, PowerPoint, text or image files.", "read",
+@tool("documents.read", "Extract text", "Get the full text of particular files. To find words in a folder use files.search.", "read",
       (P("paths", "list", "Files or folders (one per line)", required=True),))
 def read(paths):
     docs = []
@@ -166,12 +166,15 @@ def ask(paths, question):
       "read", (P("first", "path", required=True), P("second", "path", required=True)))
 def compare(first, second):
     a, b = ([ln.strip() for ln in extract_text(core.safe_path(p, True)).splitlines() if ln.strip()] for p in (first, second))
-    diff = list(difflib.unified_diff(a, b, lineterm="", n=0))[2:]
-    added = [x[1:] for x in diff if x.startswith("+")]
-    removed = [x[1:] for x in diff if x.startswith("-")]
-    text = "The documents have the same text." if not (added or removed) else \
-        "\n".join(["Removed:"] + [f"- {x}" for x in removed[:200]] + ["", "Added:"] + [f"+ {x}" for x in added[:200]])
-    return {"text": text, "lines_added": len(added), "lines_removed": len(removed)}
+    rows, added, removed = [], 0, 0
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        removed, added = removed + i2 - i1, added + j2 - j1
+        for n in range(max(i2 - i1, j2 - j1)):
+            rows.append({"before": a[i1 + n] if i1 + n < i2 else "", "after": b[j1 + n] if j1 + n < j2 else ""})
+    summary = f"{removed} line(s) only in the first, {added} only in the second." if rows else "The documents have the same text."
+    return {"text": summary, "changes": rows[:500], "lines_added": added, "lines_removed": removed}
 
 
 AMOUNT = r"([0-9][0-9,]*(?:\.[0-9]{1,2})?)"
