@@ -81,8 +81,13 @@ def _repair_path(value, written):
     """Small models sometimes drop letters when copying a path: restore what was typed."""
     if isinstance(value, list):
         return [_repair_path(v, written) for v in value]
-    if not isinstance(value, str) or value in written or Path(value).exists():
+    if not isinstance(value, str) or value in written:
         return value
+    try:
+        core.safe_path(value, True)  # never touch the disk with model output except through the guard
+        return value
+    except (OSError, ValueError):
+        pass
     close = difflib.get_close_matches(value, written, n=1, cutoff=0.9)
     return close[0] if close else value
 

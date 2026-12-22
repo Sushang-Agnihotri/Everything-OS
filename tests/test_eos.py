@@ -409,3 +409,11 @@ def test_start_with_windows_writes_and_removes_one_script(monkeypatch):
 def test_search_words_exclude_the_path(command):
     args = planner.rules(command)[0]["args"]
     assert args["query"].replace("search", "").strip() == "launch"
+
+
+def test_model_paths_are_never_probed_without_the_guard(monkeypatch):
+    seen = []
+    real = Path.exists
+    monkeypatch.setattr(Path, "exists", lambda self, *a, **k: seen.append(str(self)) or real(self, *a, **k))
+    planner._repair_path(r"\\evil.example\share\x", [str(WORK)])
+    assert not [s for s in seen if "evil.example" in s]
