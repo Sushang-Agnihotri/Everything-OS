@@ -48,7 +48,15 @@ def listing(limit=100):
             for r in core.q("SELECT id,title,status,created,updated FROM tasks ORDER BY created DESC LIMIT ?", limit)]
 
 
-def validate(steps):
+def previous_result(tid):
+    """The last finished result of an earlier task, for follow-up instructions."""
+    done = [s["result"] for s in load(tid)["steps"] if s["status"] == "completed" and isinstance(s["result"], dict)]
+    if not done:
+        raise ValueError("The earlier task has no result to use")
+    return done[-1]
+
+
+def validate(steps, previous=None):
     """Check a plan and return clean step records. Nothing is run."""
     if not steps:
         raise ValueError("The plan has no steps")
@@ -61,7 +69,7 @@ def validate(steps):
             raise ValueError(f"Step {i}: unknown tool '{name}'")
         refs = list(references(args))
         for m in refs:
-            if not 1 <= int(m.group(1)) < i:
+            if not (0 if previous is not None else 1) <= int(m.group(1)) < i:
                 raise ValueError(f"Step {i} refers to step {m.group(1)}, which does not run before it")
         if not refs:
             check_args(name, args)  # fail early on bad literal arguments
@@ -74,10 +82,10 @@ def validate(steps):
     return clean
 
 
-def create(title, steps, source="manual", trusted=False):
-    clean = validate(steps)
+def create(title, steps, source="manual", trusted=False, previous=None):
+    clean = validate(steps, previous)
     task = {"id": uuid.uuid4().hex[:12], "title": title[:200] or clean[0]["title"], "status": "queued",
-            "created": time.time(), "steps": clean, "source": source, "trusted": trusted}
+            "created": time.time(), "steps": clean, "source": source, "trusted": trusted, "previous": previous}
     save(task)
     core.audit("task_created", f"{task['id']} {task['title']} ({source})")
     pool.submit(run, task["id"])
@@ -85,7 +93,7 @@ def create(title, steps, source="manual", trusted=False):
 
 
 def _lookup(task, step_no, path):
-    value = task["steps"][step_no - 1]["result"]
+    value = task.get("previous") if step_no == 0 else task["steps"][step_no - 1]["result"]
     for part in (path or "").split("."):
         if not part:
             continue

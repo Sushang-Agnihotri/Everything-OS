@@ -107,8 +107,9 @@ def list_tools():
 @app.post("/api/plan")
 def plan(body: dict = Body(...)):
     files = [str(core.safe_path(f, True)) for f in body.get("files", [])]
-    result = planner.make_plan(body.get("text", ""), files)
-    return engine.create(result["title"], result["steps"], source="manual") | {"planner": result["planner"]}
+    previous = engine.previous_result(body["previous"]) if body.get("previous") else None
+    result = planner.make_plan(body.get("text", ""), files, previous)
+    return engine.create(result["title"], result["steps"], source="manual", previous=previous) | {"planner": result["planner"]}
 
 
 @app.post("/api/tasks")

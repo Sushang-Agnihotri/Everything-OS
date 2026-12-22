@@ -46,6 +46,17 @@ for text, expected in CASES:
     passed += ok
     print(f"{'PASS' if ok else 'FAIL'} {time.time() - start:5.1f}s {expected:20} {detail[:260]}", flush=True)
 
+# follow-up: the model must point at the earlier result instead of inventing content
+try:
+    previous = {"text": "Inverters turn DC into AC.", "sources": []}
+    steps = planner._tidy(planner.ai_plan("Put that into a Word document called Notes", [], previous).get("steps"), [],
+                          "Put that into a Word document called Notes")
+    engine.validate(steps, previous)
+    good = steps[0]["tool"] == "documents.report" and "{{step0.text}}" in steps[0]["args"]["content"]
+    print(f"{'PASS' if good else 'FAIL'} follow-up: {steps[0]['tool']} {steps[0]['args']}", flush=True)
+except Exception as e:
+    print(f"FAIL follow-up: {type(e).__name__}: {e}")
+
 answer = providers.chat("Answer only from the document.",
                         (work / "minutes.txt").read_text() + "\n\nQuestion: What is the budget?")
 ok = "900" in answer

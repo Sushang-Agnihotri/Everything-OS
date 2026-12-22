@@ -13,11 +13,14 @@ export function Command() {
   const [files, setFiles] = useState<string[]>([])
   const [runs, setRuns] = useState<{ id: string; planner?: string }[]>([])
   const settings = useLoad<any>('/settings')
+  const [follow, setFollow] = useState(true)
   const { busy, error, run } = useAction()
   const saved: string[] = settings.data?.saved ?? []
   const keep = (list: string[]) => run(async () => { await api('/settings/saved', 'PUT', { saved: list }); settings.reload() })
+  // only a finished task has a result to follow on from
+  const lastDone = async () => (await api<Task>('/tasks/' + runs[0].id)).steps.some(s => s.status === 'completed') ? runs[0].id : undefined
   const submit = () => text.trim() && run(async () => {
-    const t = await api<Task>('/plan', 'POST', { text, files })
+    const t = await api<Task>('/plan', 'POST', { text, files, previous: follow && runs.length ? await lastDone() : undefined })
     setRuns(r => [{ id: t.id, planner: t.planner }, ...r]); setText(''); setFiles([])
   })
   const saveAutomation = (t: Task) => run(async () => {
@@ -37,6 +40,7 @@ export function Command() {
           <button className="primary" disabled={busy || !text.trim()}>{busy ? 'Planning…' : 'Plan and run'}</button>
         </div>
         {files.length > 0 && <div className="row">{files.map(f => <button type="button" className="chip" key={f} title="Remove" onClick={() => setFiles(files.filter(x => x !== f))}>{f.split(/[\\/]/).pop()}<X size={12} /></button>)}</div>}
+        {runs.length > 0 && <label className="check"><input type="checkbox" checked={follow} onChange={e => setFollow(e.target.checked)} />Let "that" mean the last result, for example: save that as a PDF</label>}
         <Err text={error} />
       </form>
       {!runs.length && (

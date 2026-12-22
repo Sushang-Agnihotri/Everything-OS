@@ -1,7 +1,7 @@
 # Roadmap
 **Next (0.2)**
 - Test with real AI models (Ollama and at least one cloud provider) and tune the planner prompt
-- Conversation memory in the Assistant; parallel steps and agent roles
+- Longer conversation memory; parallel steps and agent roles
 - Drag-and-drop workflow canvas
 - OAuth for Gmail and Microsoft Graph
 

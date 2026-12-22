@@ -125,7 +125,30 @@ def _tidy(steps, files, text=""):
     return out
 
 
-def ai_plan(text, files):
+def follow_up(text, previous):
+    """"Save that as PDF", "email that to a@b.com": no model needed."""
+    t = text.lower()
+    if previous is None or not re.search(r"\b(that|this|it|them|those|the result)\b", t):
+        return None
+    address = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+\w", text)
+    if address and re.search(r"\b(e-?mail|send|mail)\b", t):
+        args = {"to": address.group(0), "subject": "Sent from Everything OS",
+                "body": "{{step0.text}}" if previous.get("text") else "Please see the attached file."}
+        if previous.get("file"):
+            args["attachment"] = "{{step0.file}}"
+        return [{"tool": "email.send", "args": args}]
+    if not re.match(r"\s*(please )?(save|export|put|turn|make|convert)\b", t):
+        return None
+    rows = next((k for k in ("rows", "results", "messages", "sources", "files") if isinstance(previous.get(k), list)), None)
+    if rows and re.search(r"\b(excel|spreadsheet|csv|xlsx)\b", t):
+        return [{"tool": "data.export", "args": {"rows": "{{step0.%s}}" % rows, "output": "result.csv" if "csv" in t else "result.xlsx"}}]
+    kind = "docx" if re.search(r"\b(word|docx)\b", t) else "pdf" if "pdf" in t else "txt" if "text file" in t else None
+    if kind and previous.get("text"):
+        return [{"tool": "documents.report", "args": {"title": "Result", "content": "{{step0.text}}", "format": kind}}]
+    return None
+
+
+def ai_plan(text, files, previous=None):
     tools = "\n".join(
         f"- {t['name']}: {t['description']} args: "
         + (", ".join(p["name"] + ("*" if p["required"] else "") + (f"({'|'.join(p['options'])})" if p["options"] else "")
@@ -138,10 +161,14 @@ def ai_plan(text, files):
         'If the tools cannot do it, return {"steps": [], "reason": str}.\n'
         'Example: {"title": "Tidy downloads", "steps": [{"tool": "files.organize", "args": {"folder": "C:\\\\Users\\\\me\\\\Downloads", "by": "type"}}]}\n'
         f"Home folder: {Path.home()}. Allowed folders: {[str(r) for r in core.roots()]}. Attached files: {files}")
+    if previous:
+        # field names only: showing the content would let a web page or document steer this plan
+        fields = ", ".join("{{step0.%s}}" % k for k in previous)
+        system += f"\nThe person may refer to the result of their last task as 'that'. Use these placeholders for it: {fields}"
     return providers.chat_json(system, text, object_only=True)
 
 
-def make_plan(text, files=()):
+def make_plan(text, files=(), previous=None):
     """-> {title, steps, planner}"""
     from . import engine
     text = text.strip()
@@ -149,19 +176,20 @@ def make_plan(text, files=()):
         raise ValueError("Type what you want done")
     files = list(files)
     exact = None if files or re.search(r"\b(then|and (email|send|summari[sz]e|save|write))\b", text.lower()) else rules(text)
+    exact = follow_up(text, previous) or exact
     if exact:
         return {"title": text, "steps": exact, "planner": "built-in rules"}
     if providers.configured():
         request, problem = text, ""
         for _ in range(2):  # one chance to repair an invalid plan
-            plan = ai_plan(request, files)
+            plan = ai_plan(request, files, previous)
             plan = plan if isinstance(plan, dict) else {"steps": plan}
             steps = _tidy(plan.get("steps"), files, text)
             if not steps:
                 problem = plan.get("reason") or "The AI could not turn that into a plan"
             else:
                 try:
-                    engine.validate(steps)
+                    engine.validate(steps, previous)
                     return {"title": plan.get("title") or text, "steps": steps, "planner": "ai"}
                 except ValueError as e:
                     problem = str(e)

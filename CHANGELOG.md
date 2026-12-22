@@ -1,4 +1,6 @@
 # Changelog
+## 0.4.0
+Follow-up instructions can use the last result ("save that as a PDF", "email that to ...").
 ## 0.3.0
 Tested with a real local model; repairs invented or misspelled arguments from small models. Start with Windows. Side-by-side document comparison.
 ## 0.2.0

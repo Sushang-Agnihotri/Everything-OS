@@ -134,7 +134,7 @@ export function TaskView({ id, onSave }: { id: string; onSave?: (t: Task) => voi
         {['queued', 'running', 'waiting_approval'].includes(task.status) && <button onClick={() => act('cancel')}>Cancel task</button>}
         {['failed', 'cancelled'].includes(task.status) && <button onClick={() => act('retry')}>Retry</button>}
         {undoFiles.length > 0 && <button onClick={undo}>Undo file changes</button>}
-        {onSave && task.status === 'completed' && <button onClick={() => onSave(task)}>Save as automation</button>}
+        {onSave && task.status === 'completed' && !JSON.stringify(task.steps.map(s => s.template)).includes('step0') && <button onClick={() => onSave(task)}>Save as automation</button>}
       </div>
       <Err text={actionError || error} />
     </article>
