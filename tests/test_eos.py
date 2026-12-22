@@ -349,3 +349,18 @@ def test_text_file_is_never_passed_to_ocr(monkeypatch):
     fake.write_text(r"\\evil.example\share\a.png", encoding="utf-8")
     with pytest.raises(RuntimeError, match="not a readable image"):
         documents.ocr(fake)
+
+
+def test_trusted_schedule_cannot_send_earlier_results_to_the_web():
+    src = WORK / "s2.txt"
+    src.write_text("private", encoding="utf-8")
+    t = engine.create("x", [{"tool": "documents.read", "args": {"paths": [str(src)]}},
+                            {"tool": "web.find_companies", "args": {"query": "{{step1.documents.0.text}}"}}],
+                      source="schedule", trusted=True)
+    t = wait(t["id"])
+    assert t["status"] == "waiting_approval" and t["steps"][1]["risk"] == "external"
+    engine.approve(t["id"], False)
+
+
+def test_identity_proof_is_tied_to_the_port():
+    assert api.proof("n", 8777) != api.proof("n", 8778)

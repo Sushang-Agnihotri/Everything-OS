@@ -13,9 +13,21 @@ from .tools import REGISTRY, check_args
 pool = ThreadPoolExecutor(max_workers=4)
 _cancel: set[str] = set()
 _lock = threading.RLock()
-REF = re.compile(r"\{\{\s*step(\d+)(?:\.([\w.]+))?\s*\}\}")
+REF = re.compile(r"\{\{ *step([0-9]+)(?:\.([A-Za-z0-9_.]+))? *\}\}")
 NETWORK = ("web", "browser", "plugins")
 FINAL = ("completed", "failed", "cancelled", "skipped")
+
+
+def references(value):
+    """Every step reference in the raw strings, walked the same way resolve() substitutes them."""
+    if isinstance(value, str):
+        yield from REF.finditer(value)
+    elif isinstance(value, dict):
+        for v in value.values():
+            yield from references(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from references(v)
 
 
 def save(task):
@@ -47,10 +59,11 @@ def validate(steps):
         name, args = s.get("tool"), s.get("args") or {}
         if name not in REGISTRY:
             raise ValueError(f"Step {i}: unknown tool '{name}'")
-        for m in REF.finditer(json.dumps(args)):
+        refs = list(references(args))
+        for m in refs:
             if not 1 <= int(m.group(1)) < i:
                 raise ValueError(f"Step {i} refers to step {m.group(1)}, which does not run before it")
-        if not REF.search(json.dumps(args)):
+        if not refs:
             check_args(name, args)  # fail early on bad literal arguments
         cond = s.get("only_if") or ""
         if cond and not REF.search(cond):
@@ -132,9 +145,9 @@ def run(tid):
                     continue
             # after approval run exactly what was shown; resolving again could expand {{...}} found inside results
             args = check_args(step["tool"], step["args"] if step["approved"] else resolve(task, step["args"]))
-            # a web request built from an earlier result can carry your data out, even if it only "reads"
-            leaks = tool.risk == "read" and tool.module in NETWORK and bool(REF.search(json.dumps(step["template"])))
-            auto = task["trusted"] and tool.risk == "write"
+            # a web request built from an earlier result can carry your data out, whatever its risk; trust never covers it
+            leaks = tool.module in NETWORK and any(references(step["template"]))
+            auto = task["trusted"] and tool.risk == "write" and not leaks
             if (tool.risk != "read" or leaks) and not step["approved"] and not auto:
                 if leaks:
                     step["risk"] = "external"

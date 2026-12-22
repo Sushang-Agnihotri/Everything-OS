@@ -71,8 +71,9 @@ for exc, code in ((ValueError, 400), (PermissionError, 403), (FileNotFoundError,
     app.add_exception_handler(exc, handler)
 
 
-def proof(nonce: str) -> str:
-    return hmac.new(token().encode(), nonce.encode(), hashlib.sha256).hexdigest()
+def proof(nonce: str, port: int = core.PORT) -> str:
+    """Bound to the port, so another program cannot pass off this server's answer as its own."""
+    return hmac.new(token().encode(), f"eos-identify:{port}:{nonce}".encode(), hashlib.sha256).hexdigest()
 
 
 def usage_stats():

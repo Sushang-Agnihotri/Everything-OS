@@ -12,6 +12,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 DATA = Path(os.environ.get("EOS_DATA") or Path.home() / ".everything-os").resolve()
+PORT = int(os.environ.get("EOS_PORT") or 8777)
 OUTPUTS = DATA / "outputs"
 UPLOADS = DATA / "uploads"
 

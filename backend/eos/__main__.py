@@ -12,7 +12,7 @@ import uvicorn
 
 from . import core
 
-PORT = int(os.environ.get("EOS_PORT", "8777"))
+PORT = core.PORT
 URL = f"http://127.0.0.1:{PORT}"
 
 
@@ -22,7 +22,7 @@ def running():
     nonce = secrets.token_hex(16)
     try:
         r = httpx.get(URL + "/api/identify", params={"nonce": nonce}, timeout=3)
-        return r.status_code == 200 and hmac.compare_digest(str(r.json().get("proof", "")), proof(nonce))
+        return r.status_code == 200 and hmac.compare_digest(str(r.json().get("proof", "")), proof(nonce, PORT))
     except (httpx.HTTPError, ValueError, AttributeError, TypeError):
         return False
 
