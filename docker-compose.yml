@@ -1,0 +1,11 @@
+# Browser automation is not included in the container image.
+services:
+  everything-os:
+    build: .
+    ports:
+      - "127.0.0.1:8777:8777"   # keep this on localhost: there is no multi-user login
+    volumes:
+      - eos-data:/data
+    restart: unless-stopped
+volumes:
+  eos-data:

@@ -1,0 +1,3 @@
+{"id":"slack","name":"Slack","version":"1.0.0","description":"Post a message to a Slack channel using an incoming webhook.",
+ "hosts":["hooks.slack.com"],"secrets":["webhook_url"],
+ "actions":[{"id":"post","title":"Post message","method":"POST","url":"{webhook_url}","params":["message"],"body":{"text":"{message}"}}]}

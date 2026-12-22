@@ -1,0 +1,3 @@
+{"id":"discord","name":"Discord","version":"1.0.0","description":"Post a message to a Discord channel using a webhook.",
+ "hosts":["discord.com"],"secrets":["webhook_url"],
+ "actions":[{"id":"post","title":"Post message","method":"POST","url":"{webhook_url}","params":["message"],"body":{"content":"{message}"}}]}

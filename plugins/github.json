@@ -1,0 +1,4 @@
+{"id":"github","name":"GitHub","version":"1.0.0","description":"List or open issues in a repository.",
+ "hosts":["api.github.com"],"secrets":["token"],
+ "actions":[{"id":"issues","title":"List issues","method":"GET","url":"https://api.github.com/repos/{owner}/{repo}/issues","params":["owner","repo"],"headers":{"Authorization":"Bearer {token}","Accept":"application/vnd.github+json"}},
+ {"id":"create_issue","title":"Create issue","method":"POST","url":"https://api.github.com/repos/{owner}/{repo}/issues","params":["owner","repo","title","body"],"headers":{"Authorization":"Bearer {token}"},"body":{"title":"{title}","body":"{body}"}}]}

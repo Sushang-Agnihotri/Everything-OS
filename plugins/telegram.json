@@ -1,0 +1,3 @@
+{"id":"telegram","name":"Telegram","version":"1.0.0","description":"Send a message with your own Telegram bot.",
+ "hosts":["api.telegram.org"],"secrets":["bot_token","chat_id"],
+ "actions":[{"id":"send","title":"Send message","method":"POST","url":"https://api.telegram.org/bot{bot_token}/sendMessage","params":["message"],"body":{"chat_id":"{chat_id}","text":"{message}"}}]}
