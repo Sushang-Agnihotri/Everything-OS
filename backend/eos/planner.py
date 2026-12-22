@@ -166,9 +166,9 @@ def ai_plan(text, files, previous=None):
     if previous:
         # field names only: showing the content would let a web page or document steer this plan
         fields = ", ".join("{{step0.%s}}" % k for k in previous)
-        system += f"\nThe person may refer to the result of their last task as 'that'. Use these placeholders for it: {fields}. "
-                   "Never invent that content. To save it as a PDF or Word file use documents.report with "
-                   'args {"title": "...", "content": "{{step0.text}}", "format": "pdf" or "docx"}.'
+        system += (f"\nThe person may refer to the result of their last task as 'that'. Use these placeholders for "
+                   f"it: {fields}. Never invent that content. To save it as a PDF or Word file use documents.report "
+                   'with args {"title": "...", "content": "{{step0.text}}", "format": "pdf" or "docx"}.')
     return providers.chat_json(system, text, object_only=True)
 
 
