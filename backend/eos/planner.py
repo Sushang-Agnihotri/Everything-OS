@@ -144,7 +144,9 @@ def follow_up(text, previous):
         return [{"tool": "data.export", "args": {"rows": "{{step0.%s}}" % rows, "output": "result.csv" if "csv" in t else "result.xlsx"}}]
     kind = "docx" if re.search(r"\b(word|docx)\b", t) else "pdf" if "pdf" in t else "txt" if "text file" in t else None
     if kind and previous.get("text"):
-        return [{"tool": "documents.report", "args": {"title": "Result", "content": "{{step0.text}}", "format": kind}}]
+        named = re.search(r"""\b(?:called|named|titled)\s+["']?([\w -]{1,60})""", text, re.I)
+        return [{"tool": "documents.report", "args": {"title": named.group(1).strip() if named else "Result",
+                                                      "content": "{{step0.text}}", "format": kind}}]
     return None
 
 
@@ -164,7 +166,9 @@ def ai_plan(text, files, previous=None):
     if previous:
         # field names only: showing the content would let a web page or document steer this plan
         fields = ", ".join("{{step0.%s}}" % k for k in previous)
-        system += f"\nThe person may refer to the result of their last task as 'that'. Use these placeholders for it: {fields}"
+        system += f"\nThe person may refer to the result of their last task as 'that'. Use these placeholders for it: {fields}. "
+                   "Never invent that content. To save it as a PDF or Word file use documents.report with "
+                   'args {"title": "...", "content": "{{step0.text}}", "format": "pdf" or "docx"}.'
     return providers.chat_json(system, text, object_only=True)
 
 
