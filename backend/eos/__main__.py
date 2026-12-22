@@ -62,6 +62,8 @@ def main():
         from .api import token
         print(f"{URL}/#key={token()}")
         return
+    from .api import token
+    token()  # create this install's key at start, before anything asks for it
     browser = not os.environ.get("EOS_NO_BROWSER")
     if running():
         print(f"Already running at {URL}")
