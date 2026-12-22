@@ -2,7 +2,7 @@
 
 **Tell it what to do. Let it do the work.**
 
-![tests](https://github.com/Sushang-Agnihotri/Everything-OS/actions/workflows/tests.yml/badge.svg)
+![tests](../../actions/workflows/tests.yml/badge.svg)
 A free, local-first automation app for your own computer. Type an instruction, read the plan, approve what changes things, get the result.
 
 ![Home screen](docs/screenshots/home.png)
