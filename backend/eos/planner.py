@@ -46,8 +46,11 @@ def rules(text):
     if folder and re.search(r"\b(back ?up)\b", t):
         return [{"tool": "files.backup", "args": {"folder": folder}}]
     if folder and re.search(r"\b(search|find)\b", t):
-        query = re.sub(r"(?i)\b(search|find|my|in|the|for|a|folder|downloads?|documents?|desktop|file)\b", " ", text)
-        query = re.sub(r"""["']?[A-Za-z]:\\\S+""", " ", query)
+        query = text
+        for path in _written_paths(text):
+            query = query.replace(path, " ")
+        query = re.sub(r"(?i)\b(search|find|my|in|the|for|a|folder|downloads?|documents?|desktop|files?|text|word|phrase|inside|containing|with)\b", " ", query)
+        query = re.sub(r"""["']{2,}|(?<!\w)["']|["'](?!\w)""", " ", query)
         return [{"tool": "files.search", "args": {"folder": folder, "query": " ".join(query.split())}}]
     if url and re.search(r"\b(monitor|watch|changes?)\b", t):
         return [{"tool": "web.watch", "args": {"url": url.group(0)}}]

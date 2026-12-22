@@ -402,3 +402,10 @@ def test_start_with_windows_writes_and_removes_one_script(monkeypatch):
     monkeypatch.setattr(autostart, "_script", lambda: TMP / "Startup" / "EverythingOS.cmd")
     assert autostart.set_enabled(True)["enabled"] and "--background" in (TMP / "Startup" / "EverythingOS.cmd").read_text()
     assert not autostart.set_enabled(False)["enabled"]
+
+
+@pytest.mark.parametrize("command", [r"Find the text launch inside the documents in C:\work\a",
+                                     r'search "C:\work\my files" for launch'])
+def test_search_words_exclude_the_path(command):
+    args = planner.rules(command)[0]["args"]
+    assert args["query"].replace("search", "").strip() == "launch"
