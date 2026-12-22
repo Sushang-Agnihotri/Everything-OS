@@ -1,0 +1,23 @@
+name: real model
+on:
+  workflow_dispatch:
+  push:
+    paths: ["backend/eos/planner.py", "backend/eos/providers.py", "tests/real_model.py", ".github/workflows/real-model.yml"]
+permissions:
+  contents: read
+jobs:
+  ollama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Start Ollama and fetch a small model
+        run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama
+          for i in $(seq 30); do curl -fs http://127.0.0.1:11434/ >/dev/null && break; sleep 2; done
+          docker exec ollama ollama pull qwen2.5:3b
+      - run: python tests/real_model.py
