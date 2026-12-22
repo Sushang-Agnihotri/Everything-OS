@@ -124,6 +124,7 @@ def roots():
 
 def private(path: Path) -> bool:
     """The app's own folder (keys, database, token) is off limits except outputs and uploads."""
+    path = path.resolve()  # short (8.3) names and links must not slip past
     return (path == DATA or DATA in path.parents) and not any(path == d or d in path.parents for d in (OUTPUTS, UPLOADS))
 
 
@@ -134,6 +135,12 @@ def safe_path(p, must_exist=False) -> Path:
     raw = Path(os.path.expanduser(str(p)))
     if not raw.is_absolute():
         raw = OUTPUTS / raw
+    # opening a \\\\server path makes Windows send sign-in data there, so refuse before touching it
+    text = str(raw).replace("/", "\\")
+    if text.startswith("\\\\"):
+        shares = [str(r).replace("/", "\\").rstrip("\\").lower() + "\\" for r in get("roots") or []]
+        if not any((text.lower() + "\\").startswith(s) for s in shares if s.startswith("\\\\")):
+            raise PermissionError("Network and device paths are blocked unless you add the share to Allowed folders")
     path = raw.resolve()
     if private(path):
         raise PermissionError("That file is private to Everything OS")

@@ -33,7 +33,7 @@ export async function upload(file: File): Promise<{ path: string; name: string }
 
 export type Param = { name: string; type: string; label: string; required: boolean; default: any; options: string[] | null }
 export type Tool = { name: string; module: string; title: string; description: string; risk: string; params: Param[]; has_preview: boolean }
-export type Step = { tool: string; title: string; args: Record<string, any>; template: Record<string, any>; only_if: string; status: string; result: any; error: string; risk: string; preview: any }
+export type Step = { tool: string; title: string; args: Record<string, any>; template: Record<string, any>; only_if: string; status: string; result: any; error: string; risk: string; preview: any; digest?: string }
 export type Task = { id: string; title: string; status: string; created: number; updated: number; steps: Step[]; planner?: string }
 export type TaskRow = Pick<Task, 'id' | 'title' | 'status' | 'created' | 'updated'>
 // a sign-in link pasted into an open tab only changes the hash, so reload to read it

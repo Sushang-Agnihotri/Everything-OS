@@ -1,4 +1,6 @@
+import hmac
 import os
+import secrets
 import socket
 import sys
 import threading
@@ -15,12 +17,13 @@ URL = f"http://127.0.0.1:{PORT}"
 
 
 def running():
-    """True only if *our* server (same token) answers on the port."""
-    from .api import token
+    """True only if *our* server answers: it must prove it knows the key, which we never send to find out."""
+    from .api import proof
+    nonce = secrets.token_hex(16)
     try:
-        r = httpx.get(URL + "/api/whoami", headers={"x-eos-token": token()}, timeout=3)
-        return r.status_code == 200 and r.json() == {"app": "everything-os"}
-    except (httpx.HTTPError, ValueError):
+        r = httpx.get(URL + "/api/identify", params={"nonce": nonce}, timeout=3)
+        return r.status_code == 200 and hmac.compare_digest(str(r.json().get("proof", "")), proof(nonce))
+    except (httpx.HTTPError, ValueError, AttributeError, TypeError):
         return False
 
 
@@ -40,12 +43,14 @@ def stop():
 
 
 def open_app():
-    """Open the browser once the server answers; a first start can take a while."""
+    """Open the browser once our server answers; a first start can take a while."""
     from .api import token
     for _ in range(120):
-        if port_busy():
+        if running():
             break
         time.sleep(0.5)
+    else:
+        return  # never hand the key to something else on the port
     webbrowser.open(f"{URL}/#key={token()}")
 
 

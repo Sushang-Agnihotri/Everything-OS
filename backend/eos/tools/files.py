@@ -159,7 +159,7 @@ def search(folder, query, content):
                 and f.stat().st_size < 20_000_000:
             reads += 1
             try:
-                text = extract_text(f)
+                text = extract_text(f, use_ocr=False)  # searching must stay quick
             except Exception:
                 text = ""  # unreadable or password protected file: match on name only
             low = text.lower()

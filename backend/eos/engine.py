@@ -1,4 +1,5 @@
 """Executes plans step by step. Approval is enforced here, not in the planner or the UI."""
+import hashlib
 import json
 import re
 import threading
@@ -13,6 +14,7 @@ pool = ThreadPoolExecutor(max_workers=4)
 _cancel: set[str] = set()
 _lock = threading.RLock()
 REF = re.compile(r"\{\{\s*step(\d+)(?:\.([\w.]+))?\s*\}\}")
+NETWORK = ("web", "browser", "plugins")
 FINAL = ("completed", "failed", "cancelled", "skipped")
 
 
@@ -100,6 +102,11 @@ def resolve(task, args):
     return {k: one(v) for k, v in args.items()}
 
 
+def digest(index, step):
+    """Identifies one approval request: which step, which tool, which exact arguments."""
+    return hashlib.sha256(json.dumps([index, step["tool"], step["args"]], sort_keys=True, default=str).encode()).hexdigest()
+
+
 def run(tid):
     """Run until finished or until a step needs approval."""
     with _lock:
@@ -125,11 +132,16 @@ def run(tid):
                     continue
             # after approval run exactly what was shown; resolving again could expand {{...}} found inside results
             args = check_args(step["tool"], step["args"] if step["approved"] else resolve(task, step["args"]))
+            # a web request built from an earlier result can carry your data out, even if it only "reads"
+            leaks = tool.risk == "read" and tool.module in NETWORK and bool(REF.search(json.dumps(step["template"])))
             auto = task["trusted"] and tool.risk == "write"
-            if tool.risk != "read" and not step["approved"] and not auto:
+            if (tool.risk != "read" or leaks) and not step["approved"] and not auto:
+                if leaks:
+                    step["risk"] = "external"
                 # freeze the exact arguments the person is asked to approve
                 step["args"] = {k: v for k, v in args.items() if v is not None}
                 step["preview"] = tool.preview(**args) if tool.preview else None
+                step["digest"] = digest(i, step)
                 step["status"] = task["status"] = "waiting_approval"
                 save(task)
                 core.audit("approval_requested", f"{tid} step {i + 1} {step['tool']}")
@@ -164,12 +176,14 @@ def _finish(task, status):
         notify(task, status)
 
 
-def approve(tid, allow=True):
+def approve(tid, allow=True, expected=None):
     with _lock:
         task = load(tid)
         if task["status"] != "waiting_approval":
             raise ValueError("This task is not waiting for approval")
         step = next(s for s in task["steps"] if s["status"] == "waiting_approval")
+        if allow and expected is not None and expected != step["digest"]:
+            raise ValueError("The task moved on since you looked. Check the new details and approve again.")
         if not allow:
             step["status"], task["status"] = "cancelled", "cancelled"
             save(task)

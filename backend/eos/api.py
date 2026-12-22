@@ -1,6 +1,8 @@
 """HTTP API. Bound to localhost; every call needs the per-install token and a localhost Host header."""
 import asyncio
 import contextlib
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -47,7 +49,7 @@ async def guard(request: Request, call_next):
     host = (request.headers.get("host") or "").rsplit(":", 1)[0]
     if host not in ("127.0.0.1", "localhost", "testserver"):  # blocks DNS rebinding
         return JSONResponse({"detail": "Forbidden host"}, 403)
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith("/api/") and request.url.path != "/api/identify":
         supplied = request.headers.get("x-eos-token") or request.query_params.get("token", "")
         if not secrets.compare_digest(supplied.encode(), token().encode()):
             return JSONResponse({"detail": "Not signed in"}, 401)
@@ -67,6 +69,10 @@ for exc, code in ((ValueError, 400), (PermissionError, 403), (FileNotFoundError,
     def handler(request, error, code=code):
         return JSONResponse({"detail": str(error).strip("'\"")}, code)
     app.add_exception_handler(exc, handler)
+
+
+def proof(nonce: str) -> str:
+    return hmac.new(token().encode(), nonce.encode(), hashlib.sha256).hexdigest()
 
 
 def usage_stats():
@@ -120,8 +126,8 @@ def task(tid: str):
 
 
 @app.post("/api/tasks/{tid}/{action}")
-def task_action(tid: str, action: str):
-    actions = {"approve": lambda: engine.approve(tid, True), "deny": lambda: engine.approve(tid, False),
+def task_action(tid: str, action: str, body: dict = Body(default={})):
+    actions = {"approve": lambda: engine.approve(tid, True, str(body.get("digest", ""))), "deny": lambda: engine.approve(tid, False),
                "cancel": lambda: engine.cancel(tid), "retry": lambda: engine.retry(tid)}
     if action not in actions:
         raise HTTPException(404, "Unknown action")
@@ -326,6 +332,12 @@ def configure_plugin(pid: str, body: dict = Body(...)):
         core.audit("plugin_toggled", f"{pid} {body['enabled']}")
     plugins.load()
     return plugins.describe()
+
+
+@app.get("/api/identify")
+def identify(nonce: str = ""):
+    """Shows this server holds the key, without the caller having to send it."""
+    return {"proof": proof(nonce[:128])}
 
 
 @app.get("/api/whoami")

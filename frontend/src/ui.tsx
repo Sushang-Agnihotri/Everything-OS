@@ -72,7 +72,7 @@ export function Result({ value }: { value: any }) {
 
 function Gate({ step, taskId, done }: { step: Step; taskId: string; done: () => void }) {
   const { busy, error, run } = useAction()
-  const decide = (a: string) => run(async () => { await api(`/tasks/${taskId}/${a}`, 'POST'); done() })
+  const decide = (a: string) => run(async () => { await api(`/tasks/${taskId}/${a}`, 'POST', { digest: step.digest }); done() })
   return (
     <div className="gate">
       <p><strong>{step.risk === 'external' ? 'This sends something off your computer or acts on a website.' : 'This changes files on your computer.'}</strong> Check the details before approving.</p>

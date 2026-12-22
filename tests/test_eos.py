@@ -223,7 +223,8 @@ def test_ai_plan_end_to_end_with_fallback():
         assert r.status_code == 200 and r.json()["planner"] == "ai", r.text
         t = wait(r.json()["id"])
         assert t["status"] == "waiting_approval"
-        client.post(f"/api/tasks/{t['id']}/approve", headers=H)
+        assert client.post(f"/api/tasks/{t['id']}/approve", headers=H, json={"digest": "stale"}).status_code == 400
+        client.post(f"/api/tasks/{t['id']}/approve", headers=H, json={"digest": t["steps"][0]["digest"]})
         assert Path(wait(t["id"], ("completed",))["steps"][0]["result"]["file"]).exists()
         assert core.get("usage")["custom/y"][0] == 1
     finally:
@@ -317,5 +318,34 @@ def test_scanned_pdf_falls_back_to_ocr(monkeypatch):
     from PIL import Image
     scan = WORK / "scan.pdf"
     Image.new("RGB", (200, 100), "white").save(scan)
-    monkeypatch.setattr(documents, "ocr", lambda path: "words from the picture")
+    monkeypatch.setattr(documents, "ocr", lambda path, **limits: "words from the picture")
     assert documents.extract_text(scan) == "words from the picture"
+
+
+@pytest.mark.parametrize("bad", [r"\\evil.example\share\x", "//evil.example/share/x", r"\\?\C:\Windows", r"\\.\pipe\x"])
+def test_network_paths_refused_before_use(bad):
+    with pytest.raises(PermissionError, match="Network and device"):
+        core.safe_path(bad)
+
+
+def test_web_step_fed_by_earlier_result_asks_first():
+    src = WORK / "secret.txt"
+    src.write_text("private words", encoding="utf-8")
+    t = engine.create("x", [{"tool": "documents.read", "args": {"paths": [str(src)]}},
+                            {"tool": "web.read", "args": {"url": "https://example.com/?q={{step1.documents.0.text}}"}}])
+    t = wait(t["id"])
+    assert t["status"] == "waiting_approval" and t["steps"][1]["risk"] == "external"
+    engine.approve(t["id"], False)
+
+
+def test_identify_needs_no_key_and_never_reveals_it():
+    r = client.get("/api/identify", params={"nonce": "abc"})
+    assert r.json() == {"proof": api.proof("abc")} and api.token() not in r.text
+
+
+def test_text_file_is_never_passed_to_ocr(monkeypatch):
+    monkeypatch.setattr(documents, "tesseract", lambda: "tesseract")
+    fake = WORK / "list.png"
+    fake.write_text(r"\\evil.example\share\a.png", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="not a readable image"):
+        documents.ocr(fake)

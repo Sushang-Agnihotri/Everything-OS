@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -21,38 +22,61 @@ def tesseract():
     return found or (str(default) if default.exists() else None)
 
 
-def ocr(path: Path) -> str:
+MAX_PIXELS = 40_000_000
+MAX_SCAN_IMAGES = 40
+
+
+def ocr(path: Path, timeout: float = 180) -> str:
     exe = tesseract()
     if not exe:
         raise RuntimeError("Reading images needs Tesseract OCR, which is not installed "
                            "(winget install UB-Mannheim.TesseractOCR).")
-    r = subprocess.run([exe, str(path), "stdout"], capture_output=True, timeout=180)  # fixed argv, no shell
+    # Tesseract treats some text files as lists of further files, so only hand it an image we decoded ourselves
+    from PIL import Image, UnidentifiedImageError
+    with tempfile.TemporaryDirectory() as tmp:
+        clean = Path(tmp) / "page.png"
+        try:
+            with Image.open(path) as image:
+                if image.width * image.height > MAX_PIXELS:
+                    raise RuntimeError(f"{path.name} is too large to read")
+                image.convert("RGB").save(clean)
+        except (UnidentifiedImageError, Image.DecompressionBombError):
+            raise RuntimeError(f"{path.name} is not a readable image")
+        r = subprocess.run([exe, str(clean), "stdout"], capture_output=True, timeout=timeout)  # fixed argv, no shell
     if r.returncode:
         raise RuntimeError("OCR failed: " + r.stderr.decode(errors="replace")[:300])
     return r.stdout.decode("utf-8", errors="replace")
 
 
-def ocr_pdf(reader, name: str, max_pages: int = 30) -> str:
-    """Scanned PDFs are pictures of pages: read the pictures."""
-    out = []
+def ocr_pdf(reader, name: str, max_pages: int = 30, seconds: int = 240) -> str:
+    """Scanned PDFs are pictures of pages: read the pictures, within fixed limits."""
+    out, count, length, deadline = [], 0, 0, time.monotonic() + seconds
     with tempfile.TemporaryDirectory() as tmp:
-        for number, page in enumerate(reader.pages[:max_pages]):
-            for i, image in enumerate(page.images):
-                target = Path(tmp) / f"{number}-{i}.png"
-                image.image.save(target)
-                out.append(ocr(target))
+        for page in reader.pages[:max_pages]:
+            for image in page.images:
+                left = deadline - time.monotonic()
+                if count >= MAX_SCAN_IMAGES or length >= MAX_CHARS or left <= 0:
+                    break
+                picture = image.image
+                if picture.width * picture.height > MAX_PIXELS:
+                    continue
+                target = Path(tmp) / f"{count}.png"
+                picture.save(target)
+                out.append(ocr(target, timeout=left))
+                target.unlink(missing_ok=True)
+                count, length = count + 1, length + len(out[-1])
     if not "".join(out).strip():
         raise RuntimeError(f"No readable text was found in {name}")
     return "\n".join(out)
 
 
-def extract_text(path: Path) -> str:
+def extract_text(path: Path, use_ocr: bool = True) -> str:
     ext = path.suffix.lower()
     if ext == ".pdf":
         from pypdf import PdfReader
         reader = PdfReader(path)
         text = "\n".join((p.extract_text() or "") for p in reader.pages)
-        if not text.strip():
+        if not text.strip() and use_ocr:
             text = ocr_pdf(reader, path.name)
     elif ext == ".docx":
         import docx
@@ -82,7 +106,13 @@ def _docs(paths):
     for p in paths:
         path = core.safe_path(p, True)
         if path.is_dir():
-            out += [f for f in sorted(path.iterdir()) if f.is_file() and not f.name.startswith(("~$", ".")) and not core.private(f.resolve())]
+            for f in sorted(path.iterdir()):
+                if f.is_symlink() or not f.is_file() or f.name.startswith(("~$", ".")):
+                    continue
+                try:
+                    out.append(core.safe_path(f, True))  # a link may point outside the allowed folders
+                except PermissionError:
+                    continue
         else:
             out.append(path)
     if not out:

@@ -8,6 +8,8 @@
 - Write and external actions need approval; approved arguments are frozen. Schedules can skip approval for file changes only if you tick it.
 - File tools stay inside allowed folders; the app's own data folder is excluded.
 - Web requests and browser traffic go only to public addresses, checked at connection time.
+- A web or plugin request built from an earlier step's result also asks first.
+- Network (UNC) and device paths are refused unless you add the share.
 - No tool runs shell commands. Plugins are data, not code.
 
 ## Limits

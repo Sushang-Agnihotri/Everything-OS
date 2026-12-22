@@ -96,7 +96,7 @@ def load():
             name = f"plugin_{pid}.{a['id']}"
             REGISTRY[name] = Tool(
                 name, "plugins", f"{m['name']}: {a.get('title', a['id'])}", a.get("title", a["id"]),
-                "read" if a["method"] == "GET" else "external",
+                "read" if a["method"] == "GET" and not a.get("params") else "external",
                 [P(x, "text", required=True) for x in a.get("params", [])],
                 lambda _m=m, _a=a, **kw: call(_m, _a, kw))
 
