@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Star, X } from 'lucide-react'
+import { TEMPLATES } from './templates'
 import { api, type Task, type TaskRow, type Tool } from './api'
 import { Attach, Empty, Err, Field, Status, Table, TaskView, ToolCard, useAction, useLoad } from './ui'
 
@@ -54,12 +55,32 @@ function TaskList({ rows }: { rows: TaskRow[] }) {
   return <ul className="list">{rows.map(t => <li key={t.id}><button onClick={() => go('history/' + t.id)}><span>{t.title}</span><small>{new Date(t.created * 1000).toLocaleString()}</small><Status s={t.status} /></button></li>)}</ul>
 }
 
+const remember = (k: string, v?: string) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k) } catch { return null } }
+
+function Welcome() {
+  const [hidden, setHidden] = useState(remember('eos-welcome') === 'hidden')
+  if (hidden) return null
+  return (
+    <section className="welcome">
+      <h2>Getting started</h2>
+      <ol>
+        <li><a href="#settings">Check which folders it may touch</a>. It starts with Documents, Downloads and Desktop.</li>
+        <li><a href="#settings">Connect an AI model</a> if you want free-form instructions. Everything else works without one.</li>
+        <li><a href="#automations">Pick a ready-made automation</a>, or type an instruction above.</li>
+      </ol>
+      <button onClick={() => { remember('eos-welcome', 'hidden'); setHidden(true) }}>Hide this</button>
+    </section>
+  )
+}
+
 export function Home() {
   const { data, error } = useLoad<any>('/status', 4000)
+  const [permission, setPermission] = useState(typeof Notification === 'undefined' ? 'denied' : Notification.permission)
   const count = (k: string[]) => k.reduce((n, s) => n + (data?.counts[s] ?? 0), 0)
   return (
     <>
       <Command />
+      <Welcome />
       <Err text={error} />
       {data && <>
         <dl className="tallies">
@@ -67,11 +88,12 @@ export function Home() {
         </dl>
         <div className="columns">
           <section><h2>Recent activity</h2><TaskList rows={data.recent} />
-            {data.notifications.length > 0 && <><h2>Notifications</h2><ul className="list">{data.notifications.map((n: any, i: number) => <li key={i}><button onClick={() => go('history/' + n.task)}><span>{n.text}</span><small>{new Date(n.at * 1000).toLocaleString()}</small></button></li>)}</ul></>}
+            {data.notifications.length > 0 && <><h2>Notifications</h2><ul className="list">{data.notifications.map((n: any, i: number) => <li key={i}><button onClick={() => go(n.task ? 'history/' + n.task : 'history')}><span>{n.text}</span><small>{new Date(n.at * 1000).toLocaleString()}</small></button></li>)}</ul></>}
           </section>
           <aside>
             <h2>AI provider</h2>
             {data.providers.length ? data.providers.map((p: any) => <p key={p.id}>{p.id}: {p.model}</p>) : <p>None set up. Simple commands and all the forms still work. <a href="#settings">Set up a model</a></p>}
+            {permission === 'default' && <p><button onClick={() => Notification.requestPermission().then(setPermission)}>Turn on desktop notifications</button></p>}
             <h2>Connected</h2>
             <p>Email: {data.integrations.email ? 'yes' : <a href="#email">set up</a>}</p>
             <p>Plugins: {data.integrations.plugins.join(', ') || <a href="#plugins">none enabled</a>}</p>
@@ -133,6 +155,12 @@ export function Automations() {
         <a href="#scheduler">Set when it runs</a>
       </div>
       <Err text={error || flows.error} />
+      {!draft && <>
+        <h2>Start from a ready-made one</h2>
+        <div className="suggestions">{TEMPLATES.map(t => <button key={t.name} title={t.hint} onClick={() => setDraft(JSON.parse(JSON.stringify({ name: t.name, steps: t.steps })))}>{t.name}</button>)}</div>
+        <h2>Yours</h2>
+      </>}
+      {draft && TEMPLATES.find(t => t.name === draft.name) && <p>{TEMPLATES.find(t => t.name === draft.name)!.hint}</p>}
       {draft && (
         <form className="builder" onSubmit={e => { e.preventDefault(); run(async () => { await api('/workflows', 'POST', draft); setDraft(undefined); flows.reload() }) }}>
           <label><span>Name</span><input required value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>

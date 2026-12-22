@@ -71,6 +71,6 @@ def catalog():
 
 
 def load_all():
-    from . import ai, browser, data, documents, email, files, web  # noqa: F401
+    from . import ai, browser, data, documents, email, files, notify, web  # noqa: F401
     from .. import plugins
     plugins.load()

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Bot, CalendarClock, FileSearch, FileText, FolderTree, Globe, History as HistoryIcon, Home as HomeIcon, Mail, Moon, Plug, Settings as SettingsIcon, Sun, Table2, Workflow } from 'lucide-react'
 import { Automations, Command, History, Home, Scheduler, ToolPage } from './pages'
 import { Email, Plugins, Settings } from './settings'
-import { signedIn } from './api'
+import { api, signedIn } from './api'
 
 const NAV = [
   ['home', 'Home', HomeIcon, 'What should I do?'],
@@ -41,6 +41,18 @@ function Shell() {
     const on = () => setHash(location.hash)
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)
+  }, [])
+  useEffect(() => {
+    // desktop notification for anything new while the app is open
+    let seen = Date.now() / 1000
+    const id = setInterval(async () => {
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+      const s = await api<{ notifications: { at: number; text: string }[] }>('/status').catch(() => null)
+      const fresh = s?.notifications.filter(n => n.at > seen) ?? []
+      fresh.forEach(n => new Notification('Everything OS', { body: n.text }))
+      if (fresh.length) seen = fresh[0].at
+    }, 15000)
+    return () => clearInterval(id)
   }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = theme

@@ -22,7 +22,7 @@ A free, local-first automation app for your own computer. Type an instruction, r
 | Research | Web search, page reading, cited research summaries, company and contact finder, change detection |
 | Browser | Visible Edge/Chrome: open, click, fill, extract, screenshot, download |
 | Email | Gmail/Outlook over IMAP/SMTP with an app password: read, summarise, draft, send |
-| Automations | Saved step lists with conditions; run once, on a timer, or when a file arrives |
+| Automations | Ready-made templates and saved step lists with conditions; run once, on a timer, or when a file arrives |
 | Plugins | Slack, Discord, Telegram, GitHub, Notion, or your own JSON manifest |
 
 Not there yet: see [ROADMAP.md](ROADMAP.md).

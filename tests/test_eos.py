@@ -376,3 +376,12 @@ def test_identity_proof_is_tied_to_the_port():
 ])
 def test_more_commands_without_ai(command, tool):
     assert planner.rules(command)[0]["tool"] == tool
+
+
+def test_notify_and_templates_are_valid():
+    out = tools.REGISTRY["notify.show"].fn(message="hello")
+    assert out["text"] == "hello" and core.get("notifications")[0]["text"] == "hello"
+    source = (Path(__file__).resolve().parents[1] / "frontend" / "src" / "templates.ts").read_text(encoding="utf-8")
+    import re
+    for name in re.findall(r"step\('([\w.]+)'", source):
+        assert name in tools.REGISTRY, name
