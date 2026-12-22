@@ -73,6 +73,8 @@ def _call(p, system, user, max_tokens, json_mode=False):
         body["max_completion_tokens" if pid == "openai" else "max_tokens"] = max_tokens
         if json_mode and pid in ("ollama", "openai", "groq"):
             body["response_format"] = {"type": "json_object"}
+        if json_mode and pid != "openai":  # some OpenAI models reject a temperature
+            body["temperature"] = 0  # the same request should give the same plan
         r = httpx.post(_base(p) + "/chat/completions", json=body, headers=_headers(pid), timeout=300)
     if r.status_code >= 400:
         raise ProviderError(f"{r.status_code}: {r.text[:300]}")
