@@ -4,7 +4,7 @@
 - Conversation memory in the Assistant; parallel steps and agent roles
 - Drag-and-drop workflow canvas
 - OAuth for Gmail and Microsoft Graph
-- OCR for scanned PDFs; document comparison view
+- Side-by-side document comparison view
 
 **Later**
 - Tauri desktop shell and signed installer; macOS and Linux scripts

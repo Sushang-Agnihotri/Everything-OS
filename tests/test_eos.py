@@ -303,3 +303,19 @@ def test_bad_ai_plan_is_repaired(monkeypatch):
     monkeypatch.setattr(providers, "chat_json", lambda *a, **k: replies.pop(0))
     plan = planner.make_plan("write something down")
     assert plan["planner"] == "ai" and plan["steps"][0]["args"] == {"title": "a", "content": "b"}
+
+
+def test_compare_documents():
+    a, b = WORK / "v1.txt", WORK / "v2.txt"
+    a.write_text("price 10\nsame line\n", encoding="utf-8")
+    b.write_text("price 12\nsame line\n", encoding="utf-8")
+    out = documents.compare(str(a), str(b))
+    assert (out["lines_added"], out["lines_removed"]) == (1, 1) and "+ price 12" in out["text"]
+
+
+def test_scanned_pdf_falls_back_to_ocr(monkeypatch):
+    from PIL import Image
+    scan = WORK / "scan.pdf"
+    Image.new("RGB", (200, 100), "white").save(scan)
+    monkeypatch.setattr(documents, "ocr", lambda path: "words from the picture")
+    assert documents.extract_text(scan) == "words from the picture"

@@ -108,6 +108,11 @@ export function TaskView({ id, onSave }: { id: string; onSave?: (t: Task) => voi
   if (!task) return <><Err text={error} />{!error && <p className="muted">Loading task…</p>}</>
   const refresh = () => setTick(n => n + 1)
   const act = (a: string) => run(async () => { await api(`/tasks/${id}/${a}`, 'POST'); refresh() })
+  const undoFiles = task.steps.filter(s => s.status === 'completed' && s.tool !== 'files.undo' && s.result?.undo_file).map(s => s.result.undo_file as string)
+  const undo = () => run(async () => {
+    const t = await api<Task>('/tasks', 'POST', { title: 'Undo: ' + task.title, steps: [...undoFiles].reverse().map(f => ({ tool: 'files.undo', args: { undo_file: f } })) })
+    location.hash = 'history/' + t.id
+  })
   return (
     <article className="sheet">
       <header>
@@ -128,6 +133,7 @@ export function TaskView({ id, onSave }: { id: string; onSave?: (t: Task) => voi
       <div className="row">
         {['queued', 'running', 'waiting_approval'].includes(task.status) && <button onClick={() => act('cancel')}>Cancel task</button>}
         {['failed', 'cancelled'].includes(task.status) && <button onClick={() => act('retry')}>Retry</button>}
+        {undoFiles.length > 0 && <button onClick={undo}>Undo file changes</button>}
         {onSave && task.status === 'completed' && <button onClick={() => onSave(task)}>Save as automation</button>}
       </div>
       <Err text={actionError || error} />

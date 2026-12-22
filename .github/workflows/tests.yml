@@ -19,3 +19,40 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+  windows-install:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install, start, check and stop like a user would
+        shell: pwsh
+        env:
+          EOS_NO_BROWSER: "1"
+          EOS_DATA: ${{ runner.temp }}\eos
+        run: |
+          .\install.bat /quiet
+          if ($LASTEXITCODE) { throw "install failed" }
+          .\start.bat
+          $up = $false
+          foreach ($i in 1..60) { try { Invoke-WebRequest http://127.0.0.1:8777/ -UseBasicParsing | Out-Null; $up = $true; break } catch { Start-Sleep 1 } }
+          if (-not $up) { Get-Content "$env:EOS_DATA\server.log"; throw "did not start" }
+          $key = Get-Content "$env:EOS_DATA\session.token"
+          if ((Invoke-RestMethod http://127.0.0.1:8777/api/whoami -Headers @{'x-eos-token'=$key}).app -ne 'everything-os') { throw "wrong app" }
+          .\stop.bat
+          Start-Sleep 3
+          try { Invoke-WebRequest http://127.0.0.1:8777/ -UseBasicParsing -TimeoutSec 3 | Out-Null; $still = $true } catch { $still = $false }
+          if ($still) { throw "still running after stop" }
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the container
+        run: |
+          docker compose up -d --build
+          for i in $(seq 30); do curl -fs http://127.0.0.1:8777/ >/dev/null && break; sleep 2; done
+          curl -fs http://127.0.0.1:8777/ >/dev/null
+          link=$(docker compose exec -T everything-os python -m eos login-link)
+          curl -fs -H "x-eos-token: ${link#*key=}" http://127.0.0.1:8777/api/whoami | grep everything-os
+          docker compose down

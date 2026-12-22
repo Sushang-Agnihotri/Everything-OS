@@ -1,6 +1,8 @@
 # Everything OS
 
 **Tell it what to do. Let it do the work.**
+
+![tests](https://github.com/Sushang-Agnihotri/Everything-OS/actions/workflows/tests.yml/badge.svg)
 A free, local-first automation app for your own computer. Type an instruction, read the plan, approve what changes things, get the result.
 
 ![Home screen](docs/screenshots/home.png)
@@ -15,13 +17,13 @@ A free, local-first automation app for your own computer. Type an instruction, r
 |---|---|
 | Assistant | Plain-language instructions turned into multi-step plans (AI model), or a small set of common commands without one |
 | Files | Organise, bulk rename, find and set aside duplicates, search names and contents, back up, undo |
-| Documents | PDF, Word, Excel, PowerPoint, text, images (OCR with Tesseract); ask questions; invoice fields; PDF/Word reports |
+| Documents | PDF, Word, Excel, PowerPoint, text, images and scanned PDFs (OCR with Tesseract); compare two files; ask questions; invoice fields; PDF/Word reports |
 | Data | Preview, clean, de-duplicate, merge, pick columns, pivot-style summary with chart |
 | Research | Web search, page reading, cited research summaries, company and contact finder, change detection |
 | Browser | Visible Edge/Chrome: open, click, fill, extract, screenshot, download |
 | Email | Gmail/Outlook over IMAP/SMTP with an app password: read, summarise, draft, send |
 | Automations | Saved step lists with conditions; run once, on a timer, or when a file arrives |
-| Plugins | Slack, Discord, Telegram, GitHub, or your own JSON manifest |
+| Plugins | Slack, Discord, Telegram, GitHub, Notion, or your own JSON manifest |
 
 Not there yet: see [ROADMAP.md](ROADMAP.md).
 
@@ -36,7 +38,7 @@ Not there yet: see [ROADMAP.md](ROADMAP.md).
 In the app: **Settings > AI providers**. For a free local model, install [Ollama](https://ollama.com), pull a model, and enter its name. Cloud providers bill you according to their own terms.
 
 ### Docker
-`docker compose up -d`, then `docker compose exec everything-os python -m eos login-link` for the sign-in link. Browser automation is not available in the container. The image has not been build-tested yet.
+`docker compose up -d`, then `docker compose exec everything-os python -m eos login-link` for the sign-in link. Browser automation is not available in the container. GitHub builds the image on every change.
 
 ## How it fits together
 ```mermaid
